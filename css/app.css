@@ -105,11 +105,6 @@ button.chip{min-height:36px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .solved-banner{background:var(--ok-bg);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);border-radius:12px;padding:12px 14px;margin-top:12px}
 .hintbox{margin-top:10px}
-.scratch{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;flex-direction:column}
-.scratch.on{display:flex}
-.scratch .bar2{display:flex;gap:8px;align-items:center;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)}
-.scratch canvas{flex:1;width:100%;touch-action:none;background:var(--card);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px}
-.scratch .ref{padding:6px 12px;font-size:14px;border-bottom:1px solid var(--line);direction:ltr;overflow-x:auto}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
 .modal .card{max-width:440px;width:100%}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -126,3 +121,39 @@ select{font:inherit;padding:8px 10px;border-radius:9px;border:1px solid var(--li
 .katex{font-size:1.12em}
 .wl .katex-display{margin:0}
 footer{margin-top:40px;text-align:center}
+
+/* ---- handwriting boards (v1.1) ---- */
+.wbwrap{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+.wbhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.board{display:flex;flex-direction:column;gap:6px}
+.btools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bt{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:44px;height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:15px;font-weight:600;touch-action:manipulation}
+.bt span{font-size:13px}
+.bt.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.bt.sz{min-width:40px}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);background:var(--c);box-shadow:0 0 0 1px var(--line);padding:0;touch-action:manipulation}
+.sw.on{box-shadow:0 0 0 3px var(--acc)}
+.bsep{width:1px;height:28px;background:var(--line);margin:0 2px}
+.bcanvas{display:block;width:100%;border:1px solid var(--line);border-radius:12px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--card);background-image:linear-gradient(var(--soft) 1px,transparent 1px);background-size:100% 32px;cursor:crosshair}
+.bhint{margin-top:-2px}
+@media(max-width:520px){.bt span{display:none}.bt{min-width:40px;height:40px;padding:0 8px}.sw{width:30px;height:30px}}
+.scratch{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column}
+.scratch .bar2{display:flex;gap:10px;align-items:center;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--card)}
+.scratch .ref{direction:ltr;overflow-x:auto;max-width:55vw;font-size:14px}
+.scratch .sbody{flex:1;display:flex;flex-direction:column;padding:10px 12px calc(10px + env(safe-area-inset-bottom));min-height:0}
+.board.full{flex:1;min-height:0}
+.board.full .bcanvas{flex:1;min-height:0}
+.inkbtn{border:1px solid var(--line);background:var(--card);border-radius:8px;font-size:13px;padding:4px 8px;flex:none;color:var(--muted)}
+.inkbtn.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.inkthumb{margin-top:6px}
+.inkthumb canvas{border:1px solid var(--line);border-radius:8px;background:var(--card);display:block;max-width:100%}
+/* ---- fraction builder ---- */
+.kfrac{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.kfrac i{display:block;width:14px;height:10px;border:1.5px solid currentColor;border-radius:2px}
+.kfrac b{display:block;width:20px;height:2px;background:currentColor}
+.fracb{margin-top:10px;border:1.5px solid var(--acc);border-radius:12px;padding:10px;background:var(--soft);display:flex;flex-direction:column;gap:8px;align-items:center}
+.fracb[hidden]{display:none}
+.fbox{display:inline-flex;flex-direction:column;align-items:center;gap:6px}
+.fin{width:min(240px,60vw);text-align:center;font:18px ui-monospace,SFMono-Regular,Menlo,monospace;padding:9px 10px;border-radius:9px;border:1.5px dashed var(--muted);background:var(--card);color:var(--ink);direction:ltr}
+.fin:focus{outline:none;border-style:solid;border-color:var(--acc)}
+.fline{width:min(260px,64vw);height:3px;border-radius:2px;background:var(--ink)}

@@ -172,8 +172,8 @@
   }
 
   // ---------- practice ----------
-  const KEYS_MATH = [['(', '('], [')', ')'], ['x', 'x'], ['y', 'y'], ['^', '^'], ['x²', '^2'], ['√', 'sqrt()', -1], ['a/b', '()/()', -4], ['π', 'pi'], ['=', '='], ['<', '<'], ['>', '>'], ['≤', '<='], ['≥', '>='], ['−', '-'], ['×', '*'], ['÷', '/'], ['%', '%'], ['×10ⁿ', '*10^']];
-  const KEYS_PHYS = [['(', '('], [')', ')'], ['^', '^'], ['x²', '^2'], ['√', 'sqrt()', -1], ['a/b', '()/()', -4], ['½', '1/2*'], ['=', '='], ['−', '-'], ['×', '*'], ['÷', '/'], ['×10ⁿ', '*10^'], ['sin', 'sin()', -1], ['cos', 'cos()', -1], ['tan⁻¹', 'atan()', -1], ['°', '°']];
+  const KEYS_MATH = [['(', '('], [')', ')'], ['x', 'x'], ['y', 'y'], ['^', '^'], ['x²', '^2'], ['√', 'sqrt()', -1], ['FRAC'], ['π', 'pi'], ['=', '='], ['<', '<'], ['>', '>'], ['≤', '<='], ['≥', '>='], ['−', '-'], ['×', '*'], ['÷', '/'], ['%', '%'], ['×10ⁿ', '*10^']];
+  const KEYS_PHYS = [['(', '('], [')', ')'], ['^', '^'], ['x²', '^2'], ['√', 'sqrt()', -1], ['FRAC'], ['½', '1/2*'], ['=', '='], ['−', '-'], ['×', '*'], ['÷', '/'], ['×10ⁿ', '*10^'], ['sin', 'sin()', -1], ['cos', 'cos()', -1], ['tan⁻¹', 'atan()', -1], ['°', '°']];
   const UNITS = ['m', 's', 'kg', 'N', 'm/s', 'm/s^2', 'km', 'km/h', 'hr', 'J'];
   function insertAt(inp, text, back) {
     const s = inp.selectionStart ?? inp.value.length, e = inp.selectionEnd ?? inp.value.length;
@@ -184,6 +184,7 @@
   function practice(pane, L, i, opts) {
     opts = opts || {};
     const p = L.problems[i]; const ps = opts.ps || PS(L.id, i); const isPhys = p.type === 'phys';
+    const inkBase = (opts.ps ? 'tmp:review:' : '') + L.id + ':' + i;
     curVars = [...Object.keys(p.given || {}), ...Object.keys(p.inter || {}), ...Object.keys(p.alias || {}), p.target, ...(p.vars || []), p.var || 'x', 'x', 'y'].filter(Boolean);
     const nav = opts.nav !== undefined ? opts.nav : `<div class="probnav">${L.problems.map((q, k) => { const s = PS(L.id, k); return `<button data-k="${k}" class="${k === i ? 'cur' : ''} ${s.solved ? 'solved' : (s.lines.length || s.mistakes ? 'tried' : '')}" aria-label="Problem ${k + 1}">${k + 1}</button>`; }).join('')}</div>`;
     const typeLabel = { expr: 'Calculate / simplify', eq: 'Solve for x', ineq: 'Solve the inequality', sys: 'Solve the system', phys: 'Physics problem' }[p.type];
@@ -198,9 +199,14 @@
     }
     pane.innerHTML = `${nav}<section class="card" id="pcard">${head}<div class="work" id="work"></div><div id="fb"></div>
       <div id="inarea"><div class="inrow"><input id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${isPhys ? 'e.g. v = v0 + a*t' : p.type === 'sys' ? 'e.g. 2x = 12' : p.type === 'expr' ? 'next line…' : 'e.g. 2x = 8'}" aria-label="Your next step"><button class="btn" id="chk">Check</button></div>
+      <div class="fracb" id="fracb" hidden><div class="small muted" id="fbpath">Fraction</div>
+        <div class="fbox"><input id="fnum" class="fin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="top" aria-label="Numerator"><div class="fline"></div><input id="fden" class="fin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="bottom" aria-label="Denominator"></div>
+        <div class="row" style="justify-content:center"><button class="btn sm" id="fdone">Insert fraction</button><button class="btn ghost sm" id="fcancel">Cancel</button></div>
+        <div class="small muted" style="text-align:center">Tap a box to edit it · Enter moves to the bottom box · the fraction key inside a box makes a nested fraction</div></div>
       <div class="preview" id="pv"></div>
-      <div class="kb" id="kb" ${S.kb ? '' : 'hidden'}>${(isPhys ? KEYS_PHYS : KEYS_MATH).map(([l, t, b]) => `<button class="op" data-t="${esc(t)}" data-b="${b || 0}">${esc(l)}</button>`).join('')}${isPhys ? UNITS.map(u => `<button class="u" data-t=" ${u}">${u.replace('^2', '²')}</button>`).join('') : ''}<button class="op" data-act="left">←</button><button class="op" data-act="right">→</button><button class="op" data-act="del">⌫</button></div></div>
-      <div class="tools"><button class="btn ghost sm" id="hint">💡 Hint</button><button class="btn ghost sm" id="scr">✍️ Scratchpad</button><button class="btn ghost sm" id="kbt">⌨︎ Keys</button><button class="btn ghost sm" id="undo">↶ Undo line</button><button class="btn ghost sm" id="restart">⟲ Restart</button></div>
+      <div class="kb" id="kb" ${S.kb ? '' : 'hidden'}>${(isPhys ? KEYS_PHYS : KEYS_MATH).map(([l, t, b]) => l === 'FRAC' ? `<button class="op kf" data-act="frac" aria-label="Insert fraction" title="Fraction: top over bottom"><span class="kfrac"><i></i><b></b><i></i></span></button>` : `<button class="op" data-t="${esc(t)}" data-b="${b || 0}">${esc(l)}</button>`).join('')}${isPhys ? UNITS.map(u => `<button class="u" data-t=" ${u}">${u.replace('^2', '²')}</button>`).join('') : ''}<button class="op" data-act="left">←</button><button class="op" data-act="right">→</button><button class="op" data-act="del">⌫</button></div>
+      <div class="wbwrap"><div class="wbhead"><b>✍️ Working-out</b><span class="small muted" id="wbfor"></span><span class="sp"></span><button class="btn ghost sm" id="wbtoggle">${S.board === false ? 'Show board' : 'Hide board'}</button></div><div id="wbhost" ${S.board === false ? 'hidden' : ''}></div></div></div>
+      <div class="tools"><button class="btn ghost sm" id="hint">💡 Hint</button><button class="btn ghost sm" id="scr">⛶ Full-screen board</button><button class="btn ghost sm" id="kbt">⌨︎ Keys</button><button class="btn ghost sm" id="undo">↶ Undo line</button><button class="btn ghost sm" id="restart">⟲ Restart</button></div>
       <div class="hintbox" id="hb"></div></section>
       ${opts.footer || `<div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn ghost sm" id="prev" ${i === 0 ? 'disabled' : ''}>‹ Previous</button><span class="small muted" id="pstat"></span><button class="btn ghost sm" id="next">${i === L.problems.length - 1 ? 'Finish' : 'Next ›'}</button></div>`}`;
     const work = $('#work', pane), fb = $('#fb', pane), inp = $('#inp', pane), pv = $('#pv', pane), hb = $('#hb', pane);
@@ -208,22 +214,25 @@
     function drawWork() {
       let h = '';
       if (p.type !== 'phys') h += `<div class="wl start"><span class="ic">0</span><div class="m">${p.start ? (p.type === 'sys' ? K('\\begin{cases}' + p.start.split(',').map(s => LabChecker.tex(s) || esc(s)).join('\\\\') + '\\end{cases}') : KL(p.start)) : '<span class="muted">Write the equation from the story</span>'}</div></div>`;
-      ps.lines.forEach((l, k) => { h += `<div class="wl ok"><span class="ic">✓</span><div class="m">${KL(l)}</div></div>`; });
+      ps.lines.forEach((l, k) => { const ink = LabInk.Store.has(inkBase + ':L' + k); h += `<div class="wl ok"><span class="ic">✓</span><div class="m">${KL(l)}${ink ? `<div class="inkthumb" data-thumb="${k}" hidden><canvas></canvas></div>` : ''}</div>${ink ? `<button class="inkbtn" data-ink="${k}" aria-label="Show handwriting for line ${k + 1}">✎ working</button>` : ''}</div>`; });
       if (lastBad) h += `<div class="wl bad"><span class="ic">✗</span><div class="m">${KL(lastBad)}<div class="raw">${esc(lastBad)}</div></div></div>`;
       if (p.type === 'phys' && !ps.lines.length && !lastBad) h += `<div class="wl start"><span class="ic">·</span><div class="m small muted">Start with a formula using the given names, e.g. ${KL(LabChecker.refsOf(p)[0].split('=')[0].trim() + ' = …')}</div></div>`;
       work.innerHTML = h;
+      work.querySelectorAll('[data-ink]').forEach(b => b.onclick = () => { const k = b.dataset.ink; const box = work.querySelector(`[data-thumb="${k}"]`); box.hidden = !box.hidden; b.classList.toggle('on', !box.hidden); if (!box.hidden) LabInk.thumb(box.querySelector('canvas'), LabInk.Store.get(inkBase + ':L' + k), Math.min(520, work.clientWidth - 70)); });
+      const wf = $('#wbfor', pane); if (wf) wf.textContent = ` · for line ${ps.lines.length + 1} (moves to that line when it's accepted)`;
       const solved = ps.solved;
       $('#inarea', pane).hidden = solved;
       if (solved) fb.innerHTML = `<div class="solved-banner"><b>✓ Solved!</b> <span class="small muted">${ps.mistakes} mistake${ps.mistakes === 1 ? '' : 's'} · ${ps.hints} hint${ps.hints === 1 ? '' : 's'}</span>${ps.note ? `<div class="small" style="margin-top:6px">${esc(ps.note)}</div>` : ''}<div class="row" style="margin-top:10px">${opts.onSolvedNext ? '' : `<button class="btn ok sm" id="go-next">${i === L.problems.length - 1 ? 'Finish lesson' : 'Next problem →'}</button>`}<button class="btn ghost sm" id="again">Try again</button></div></div>` + (ps.skip ? fbBox('warn', 'About that jump', ps.skip) : '');
       const ps2 = $('#pstat', pane); if (ps2) { const s = lessonStats(L); ps2.textContent = `${s.solved}/${s.n} solved`; }
       const gn = $('#go-next', pane); if (gn) gn.onclick = nextProblem;
-      const ag = $('#again', pane); if (ag) ag.onclick = () => { ps.lines = []; ps.state = {}; ps.solved = false; ps.skip = null; ps.note = null; persist(); lastBad = null; fb.innerHTML = ''; hb.innerHTML = ''; drawWork(); };
+      const ag = $('#again', pane); if (ag) ag.onclick = () => { clearInk(); ps.lines = []; ps.state = {}; ps.solved = false; ps.skip = null; ps.note = null; persist(); lastBad = null; fb.innerHTML = ''; hb.innerHTML = ''; drawWork(); };
       if (solved && opts.onSolvedNext) opts.onSolvedNext();
     }
     function fbBox(kind, title, body, sugg) { return `<div class="fb ${kind}"><b class="h">${esc(title)}</b>${body}${sugg && sugg.length ? `<div style="margin-top:6px">${sugg.map(s => KL(s)).join('<br>')}</div>` : ''}</div>`; }
     function persist() { if (!opts.ps) save(); }
     function md(s) { const d = document.createElement('div'); d.innerHTML = esc(s); renderMathIn(d); return d.innerHTML; }
     function check() {
+      if (fstack.length && !commitAllFractions()) return;
       const raw = inp.value.trim(); if (!raw) { inp.focus(); return; }
       const res = LabChecker.check(p, ps.lines, raw, ps.state);
       touchDay();
@@ -237,6 +246,7 @@
         lastBad = null; fb.innerHTML = fbBox('warn', 'Correct, but too big a jump (strict mode)', esc(res.skip.msg), res.skip.suggest); drawWork(); return;
       }
       lastBad = null; ps.lines.push(raw); ps.state = res.state || ps.state; inp.value = ''; pv.innerHTML = '';
+      if (board && LabInk.visible(board.strokes).length) { LabInk.Store.set(inkBase + ':L' + (ps.lines.length - 1), LabInk.visible(board.strokes)); board.setStrokes([]); }
       let out = '';
       if (res.note) out += fbBox('info', res.status === 'final' ? 'Note' : 'Good step', md(res.note));
       if (res.skip && res.status !== 'final') out += fbBox('warn', 'Correct — but you skipped steps', esc(res.skip.msg), res.skip.suggest);
@@ -263,17 +273,69 @@
     pane.querySelectorAll('.probnav [data-k]').forEach(b => b.onclick = () => { cur = { L, i: +b.dataset.k }; practice(pane, L, +b.dataset.k); });
     $('#chk', pane).onclick = check;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
-    inp.addEventListener('input', () => { const v = inp.value.trim(); if (!v) { pv.innerHTML = ''; return; } const t = texOf(v); pv.innerHTML = t ? K(t) : '<span class="small">…</span>'; });
+    inp.addEventListener('input', () => updatePreview());
+    // ----- active field (main input or a fraction box) -----
+    const fnum = $('#fnum', pane), fden = $('#fden', pane), fracb = $('#fracb', pane);
+    let field = inp; [inp, fnum, fden].forEach(el => el.addEventListener('focus', () => { field = el; }));
     pane.querySelectorAll('#kb button').forEach(b => {
       b.addEventListener('pointerdown', e => e.preventDefault());
-      b.onclick = () => { const a = b.dataset.act; if (a === 'del') { const s = inp.selectionStart; if (s > 0 && s === inp.selectionEnd) inp.setRangeText('', s - 1, s, 'end'); else inp.setRangeText('', inp.selectionStart, inp.selectionEnd, 'end'); inp.dispatchEvent(new Event('input')); } else if (a === 'left' || a === 'right') { const s = Math.max(0, Math.min(inp.value.length, inp.selectionStart + (a === 'left' ? -1 : 1))); inp.setSelectionRange(s, s); } else insertAt(inp, b.dataset.t, +b.dataset.b); };
+      b.onclick = () => { const a = b.dataset.act, f = field; if (a === 'frac') openFraction(); else if (a === 'del') { const st = f.selectionStart; if (st > 0 && st === f.selectionEnd) f.setRangeText('', st - 1, st, 'end'); else f.setRangeText('', f.selectionStart, f.selectionEnd, 'end'); f.dispatchEvent(new Event('input')); } else if (a === 'left' || a === 'right') { const st = Math.max(0, Math.min(f.value.length, f.selectionStart + (a === 'left' ? -1 : 1))); f.setSelectionRange(st, st); } else insertAt(f, b.dataset.t, +b.dataset.b); };
     });
-    pane.querySelectorAll('[data-ins]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.onclick = () => insertAt(inp, b.dataset.ins); });
+    // ----- fraction builder: visual top/bottom boxes -> "(top)/(bottom)" in the line -----
+    const fstack = []; // levels: {tgt:'inp'|'fnum'|'fden', s, e, num, den}
+    function fracStr(n, d, before, after) { const f = `(${n})/(${d})`; return (/[\^\/]/.test(before || '') || /^\s*\^/.test(after || '')) ? `(${f})` : f; }
+    function hostText(k) { const lv = fstack[k]; return lv.tgt === 'inp' ? inp.value : (lv.tgt === 'fnum' ? fstack[k - 1].num : fstack[k - 1].den); }
+    function composed() {
+      let n = fnum.value.trim(), d = fden.value.trim();
+      for (let k = fstack.length - 1; k >= 0; k--) {
+        const lv = fstack[k], host = hostText(k) || '';
+        const merged = host.slice(0, lv.s) + fracStr(n || 'BOX', d || 'BOX', host[lv.s - 1], host.slice(lv.e)) + host.slice(lv.e);
+        if (lv.tgt === 'inp') return merged;
+        const par = fstack[k - 1]; if (lv.tgt === 'fnum') { n = merged; d = par.den; } else { n = par.num; d = merged; }
+      }
+      return inp.value;
+    }
+    function fracPath() { $('#fbpath', pane).textContent = 'Fraction' + fstack.slice(1).map(lv => lv.tgt === 'fnum' ? ' › inside the top' : ' › inside the bottom').join(''); }
+    function openFraction() {
+      const tgt = field === fnum ? 'fnum' : field === fden ? 'fden' : 'inp'; const el = field;
+      if (tgt === 'inp' && fstack.length) { fnum.focus(); return; }
+      if (tgt !== 'inp') { const top = fstack[fstack.length - 1]; top.num = fnum.value; top.den = fden.value; }
+      fstack.push({ tgt, s: el.selectionStart ?? el.value.length, e: el.selectionEnd ?? el.value.length });
+      fnum.value = ''; fden.value = ''; fracb.hidden = false; fracPath(); fnum.focus(); updatePreview();
+    }
+    function closeLevel(insert) {
+      const n = fnum.value.trim(), d = fden.value.trim();
+      if (insert && (!n || !d)) { toast(!n ? 'Fill in the top box' : 'Fill in the bottom box'); (!n ? fnum : fden).focus(); return false; }
+      const lv = fstack.pop();
+      if (lv.tgt === 'inp') {
+        fracb.hidden = true;
+        if (insert) { const str = fracStr(n, d, inp.value[lv.s - 1], inp.value.slice(lv.e)); inp.setRangeText(str, lv.s, lv.e, 'end'); }
+        field = inp; inp.focus(); updatePreview(); return true;
+      }
+      const par = fstack[fstack.length - 1]; fnum.value = par.num || ''; fden.value = par.den || '';
+      const box = lv.tgt === 'fnum' ? fnum : fden;
+      if (insert) { const str = fracStr(n, d, box.value[lv.s - 1], box.value.slice(lv.e)); box.setRangeText(str, lv.s, lv.e, 'end'); }
+      fracPath(); box.focus(); updatePreview(); return true;
+    }
+    function commitAllFractions() { while (fstack.length) if (!closeLevel(true)) return false; return true; }
+    function updatePreview() { const v = (fstack.length ? composed() : inp.value).trim(); if (!v) { pv.innerHTML = ''; return; } const t = texOf(v); pv.innerHTML = t ? K(t) : '<span class="small">…</span>'; }
+    [fnum, fden].forEach(el => el.addEventListener('input', updatePreview));
+    fnum.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); fden.focus(); } else if (e.key === 'Escape') closeLevel(false); });
+    fden.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeLevel(true); } else if (e.key === 'ArrowUp') { e.preventDefault(); fnum.focus(); } else if (e.key === 'Escape') closeLevel(false); });
+    $('#fdone', pane).onclick = () => closeLevel(true);
+    $('#fcancel', pane).onclick = () => closeLevel(false);
+    // ----- handwriting board (working-out for the current line) -----
+    let board = null;
+    function mountBoard() { if (board || S.board === false) return; board = new LabInk.Board($('#wbhost', pane), { key: inkBase + ':cur', height: 210, heightBig: 340, hint: 'Write with Apple Pencil (pressure-sensitive) or a finger. This is your working-out only — the app checks the typed line, not the handwriting.' }); }
+    function clearInk() { LabInk.Store.clearPrefix(inkBase + ':'); if (board) board.setKey(inkBase + ':cur'); }
+    $('#wbtoggle', pane).onclick = () => { S.board = S.board === false; save(); $('#wbhost', pane).hidden = S.board === false; $('#wbtoggle', pane).textContent = S.board === false ? 'Show board' : 'Hide board'; mountBoard(); };
+    mountBoard();
+    pane.querySelectorAll('[data-ins]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.onclick = () => insertAt(field, b.dataset.ins); });
     $('#hint', pane).onclick = showHint;
-    $('#scr', pane).onclick = () => openScratch(L.id + ':' + i, p.prompt || p.start || '');
+    $('#scr', pane).onclick = () => openScratch(inkBase + ':pad', p.prompt || p.start || '');
     $('#kbt', pane).onclick = () => { S.kb = !S.kb; save(); $('#kb', pane).hidden = !S.kb; };
-    $('#undo', pane).onclick = () => { if (ps.solved) return; if (lastBad) { lastBad = null; } else if (ps.lines.length) { ps.lines.pop(); const replay = []; let st = {}; for (const l of ps.lines) { const r = LabChecker.check(p, replay, l, st); replay.push(l); st = r.state || st; } ps.state = st; persist(); } fb.innerHTML = ''; drawWork(); };
-    $('#restart', pane).onclick = () => confirmBox('Restart this problem?', 'Your lines will be cleared. Mistake and hint counts stay.', 'Restart').then(ok => { if (!ok) return; ps.lines = []; ps.state = {}; ps.solved = false; ps.hintShown = 0; ps.skip = null; persist(); lastBad = null; fb.innerHTML = ''; hb.innerHTML = ''; drawWork(); });
+    $('#undo', pane).onclick = () => { if (ps.solved) return; if (lastBad) { lastBad = null; } else if (ps.lines.length) { const lk = inkBase + ':L' + (ps.lines.length - 1); const back = LabInk.Store.get(lk); if (back && board && !LabInk.visible(board.strokes).length) board.setStrokes(back); LabInk.Store.set(lk, null); ps.lines.pop(); const replay = []; let st = {}; for (const l of ps.lines) { const r = LabChecker.check(p, replay, l, st); replay.push(l); st = r.state || st; } ps.state = st; persist(); } fb.innerHTML = ''; drawWork(); };
+    $('#restart', pane).onclick = () => confirmBox('Restart this problem?', 'Your lines will be cleared. Mistake and hint counts stay.', 'Restart').then(ok => { if (!ok) return; clearInk(); ps.lines = []; ps.state = {}; ps.solved = false; ps.hintShown = 0; ps.skip = null; persist(); lastBad = null; fb.innerHTML = ''; hb.innerHTML = ''; drawWork(); });
     const pb = $('#prev', pane); if (pb) pb.onclick = () => { cur = { L, i: i - 1 }; practice(pane, L, i - 1); };
     const nb = $('#next', pane); if (nb) nb.onclick = nextProblem;
     if (ps.hintShown) { const k = ps.hintShown; ps.hintShown = k - 1; showHint(); }
@@ -292,7 +354,7 @@
         Object.entries(results).forEach(([lid, arr]) => scheduleLesson(LAB.lesson(lid), arr.reduce((a, b) => a + b, 0) / arr.length)); save();
         app.innerHTML = homeTop() + `<main class="wrap"><h1>Review done ✓</h1><div class="card">${Object.entries(results).map(([lid, arr]) => `<p><b>${esc(LAB.lesson(lid).title)}</b> — ${Math.round(100 * arr.reduce((a, b) => a + b, 0) / arr.length)}% · next review in ${INTERVALS[LS(lid).box]} day(s)</p>`).join('')}<a class="btn" href="#/">Home</a></div></main>`; return;
       }
-      const { L, k } = Q[idx]; const temp = { lines: [], state: {}, solved: false, hints: 0, mistakes: 0 };
+      LabInk.Store.clearPrefix('tmp:'); const { L, k } = Q[idx]; const temp = { lines: [], state: {}, solved: false, hints: 0, mistakes: 0 };
       app.innerHTML = homeTop() + `<main class="wrap"><h1>Spaced review</h1><p class="muted">${esc(L.title)} · ${idx + 1} of ${Q.length}</p><div id="pane"></div></main>`;
       practice($('#pane'), L, k, { ps: temp, nav: '', label: `Review ${idx + 1}/${Q.length}`, footer: `<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost sm" id="skipr">Skip</button></div>`,
         onSolvedNext: () => { const f = $('#fb'); const b = document.createElement('button'); b.className = 'btn ok sm'; b.textContent = idx === Q.length - 1 ? 'Finish review' : 'Next →'; b.style.marginTop = '10px'; b.onclick = () => { (results[L.id] = results[L.id] || []).push(pScore(temp)); idx++; show(); }; f.appendChild(b); } });
@@ -325,39 +387,25 @@
     app.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => { S.theme = b.dataset.themeSet; save(); applyTheme(); settingsView(); });
     app.querySelectorAll('[data-strict]').forEach(b => b.onclick = () => { S.strict = b.dataset.strict === '1'; save(); settingsView(); });
     app.querySelectorAll('[data-kb]').forEach(b => b.onclick = () => { S.kb = b.dataset.kb === '1'; save(); settingsView(); });
-    $('#exp').onclick = () => { const blob = new Blob([JSON.stringify({ app: 'binnys-lab', exported: new Date().toISOString(), data: S }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `binnys-lab-progress-${today()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Progress exported'); };
-    $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); const d = j.data || j; if (!d || typeof d.lessons !== 'object') throw new Error('bad'); confirmBox('Import progress?', 'This replaces the progress on this device with the file.', 'Import', true).then(ok => { if (!ok) return; S = Object.assign(blank(), d); save(); applyTheme(); toast('Progress imported'); settingsView(); }); } catch (err) { toast("That file isn't a Binny's Lab backup"); } }; r.readAsText(f); };
-    $('#rlb').onclick = () => { const L = LAB.lesson($('#rl').value); confirmBox('Reset lesson?', `All progress in “${esc(L.title)}” will be deleted.`, 'Reset', true).then(ok => { if (ok) { delete S.lessons[L.id]; save(); toast('Lesson reset'); settingsView(); } }); };
-    $('#rub').onclick = () => { const u = LAB.units[$('#ru').value]; confirmBox('Reset unit?', `All progress in the ${u.lessons.length} lessons of “${esc(u.title)}” will be deleted.`, 'Reset unit', true).then(ok => { if (ok) { u.lessons.forEach(L => delete S.lessons[L.id]); save(); toast('Unit reset'); settingsView(); } }); };
-    $('#rall').onclick = () => confirmBox('Reset everything?', 'All progress, streak and settings on this device will be deleted. Consider exporting first.', 'Reset all', true).then(ok => { if (ok) { S = blank(); save(); applyTheme(); toast('Everything reset'); settingsView(); } });
+    $('#exp').onclick = () => { const blob = new Blob([JSON.stringify({ app: 'binnys-lab', exported: new Date().toISOString(), data: S, ink: LabInk.Store.load() })], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `binnys-lab-progress-${today()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Progress exported'); };
+    $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); const d = j.data || j; if (!d || typeof d.lessons !== 'object') throw new Error('bad'); confirmBox('Import progress?', 'This replaces the progress on this device with the file.', 'Import', true).then(ok => { if (!ok) return; S = Object.assign(blank(), d); if (j.ink && typeof j.ink === 'object') { try { localStorage.setItem('binnylab.ink.v1', JSON.stringify(j.ink)); } catch (er) { toast('Handwriting too large to import; progress imported'); } } save(); applyTheme(); toast('Progress imported'); settingsView(); }); } catch (err) { toast("That file isn't a Binny's Lab backup"); } }; r.readAsText(f); };
+    $('#rlb').onclick = () => { const L = LAB.lesson($('#rl').value); confirmBox('Reset lesson?', `All progress and handwriting in “${esc(L.title)}” will be deleted.`, 'Reset', true).then(ok => { if (ok) { delete S.lessons[L.id]; LabInk.Store.clearPrefix(L.id + ':'); save(); toast('Lesson reset'); settingsView(); } }); };
+    $('#rub').onclick = () => { const u = LAB.units[$('#ru').value]; confirmBox('Reset unit?', `All progress and handwriting in the ${u.lessons.length} lessons of “${esc(u.title)}” will be deleted.`, 'Reset unit', true).then(ok => { if (ok) { u.lessons.forEach(L => { delete S.lessons[L.id]; LabInk.Store.clearPrefix(L.id + ':'); }); save(); toast('Unit reset'); settingsView(); } }); };
+    $('#rall').onclick = () => confirmBox('Reset everything?', 'All progress, handwriting, streak and settings on this device will be deleted. Consider exporting first.', 'Reset all', true).then(ok => { if (ok) { S = blank(); LabInk.Store.clearAll(); save(); applyTheme(); toast('Everything reset'); settingsView(); } });
   }
 
-  // ---------- scratchpad ----------
-  const pads = {};
-  let padKey = null;
+  // ---------- full-screen board ----------
+  let fullBoard = null;
   function openScratch(key, ref) {
-    let sc = $('#scratch');
-    if (!sc) {
-      sc = document.createElement('div'); sc.id = 'scratch'; sc.className = 'scratch';
-      sc.innerHTML = `<div class="bar2"><b>Scratchpad</b><span class="sp"></span><button class="btn ghost sm" data-tool="pen">✏️ Pen</button><button class="btn ghost sm" data-tool="thick">🖊 Thick</button><button class="btn ghost sm" data-tool="eraser">🧽 Eraser</button><button class="btn ghost sm" id="sclear">Clear</button><button class="btn sm" id="sclose">Done</button></div><div class="ref" id="sref"></div><canvas id="scv"></canvas>`;
-      document.body.appendChild(sc);
-      const cv = $('#scv'); const ctx = cv.getContext('2d'); let tool = 'pen', drawing = false, last = null;
-      const setTool = t => { tool = t; sc.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('ok', b.dataset.tool === t)); };
-      sc.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool)); setTool('pen');
-      const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * devicePixelRatio, y: (e.clientY - r.top) * devicePixelRatio, p: e.pressure || 0.5 }; };
-      cv.addEventListener('pointerdown', e => { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); });
-      cv.addEventListener('pointermove', e => { if (!drawing) return; const pt = pos(e); ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over'; ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink'); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = (tool === 'eraser' ? 28 : tool === 'thick' ? 5 : 2.4) * devicePixelRatio * (e.pointerType === 'pen' ? 0.6 + pt.p : 1); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(pt.x, pt.y); ctx.stroke(); last = pt; });
-      const end = () => { if (drawing) { drawing = false; if (padKey) pads[padKey] = cv.toDataURL(); } };
-      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-      $('#sclear').onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); pads[padKey] = null; };
-      $('#sclose').onclick = closeScratch;
-    }
-    padKey = key; sc.classList.add('on');
+    closeScratch();
+    const sc = document.createElement('div'); sc.id = 'scratch'; sc.className = 'scratch on';
+    sc.innerHTML = `<div class="bar2"><b>Full-screen board</b><span class="ref" id="sref"></span><span class="sp"></span><button class="btn sm" id="sclose">Done</button></div><div class="sbody" id="sbody"></div>`;
+    document.body.appendChild(sc);
     $('#sref').innerHTML = ref ? KL(ref) : '';
-    const cv = $('#scv'); const ctx = cv.getContext('2d');
-    requestAnimationFrame(() => { cv.width = cv.clientWidth * devicePixelRatio; cv.height = cv.clientHeight * devicePixelRatio; ctx.clearRect(0, 0, cv.width, cv.height); if (pads[key]) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0); im.src = pads[key]; } });
+    fullBoard = new LabInk.Board($('#sbody'), { key, full: true, hint: 'Apple Pencil, finger or mouse. Saved with this problem. Not checked by the app.' });
+    $('#sclose').onclick = closeScratch;
   }
-  function closeScratch() { const sc = $('#scratch'); if (sc) sc.classList.remove('on'); }
+  function closeScratch() { const sc = $('#scratch'); if (fullBoard) { fullBoard.destroy(); fullBoard = null; } if (sc) sc.remove(); }
 
   // ---------- boot ----------
   applyTheme();

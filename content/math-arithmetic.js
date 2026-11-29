@@ -64,7 +64,7 @@ LAB.addUnit({
 <li>Simplify: divide top and bottom by their greatest common factor.</li>
 </ol>
 <p>The classic mistake: $\\frac{1}{2} + \\frac{1}{3} \\neq \\frac{2}{5}$. Correct: $\\frac{3}{6} + \\frac{2}{6} = \\frac{5}{6}$.</p>
-<p class="tip">Type fractions with "/" — e.g. <code>3/6 + 2/6</code>. Use the <b>a/b</b> key for <code>()/()</code>.</p>`,
+<p class="tip">Type fractions with "/" — e.g. <code>3/6 + 2/6</code>. Or tap the <b>fraction key</b> (two stacked boxes) to fill in a top and a bottom box.</p>`,
     example: { start: '\\frac{3}{4} - \\frac{1}{6}', lines: [['\\frac{9}{12} - \\frac{2}{12}', 'LCD of 4 and 6 is 12'], ['\\frac{7}{12}', 'Subtract numerators']] },
     hint: 'Find the smallest number both denominators divide into, rewrite both fractions with it, then combine only the numerators.',
     problems: [

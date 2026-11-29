@@ -23,8 +23,26 @@
       .replace(/\bm\/s2\b/g, 'm/s^2')
       .replace(/\bkm\/hr\b/g, 'km/h').replace(/\bkmh\b/g, 'km/h')
       .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
-      .replace(/(^|[^a-zA-Z_])([a-zA-Z])\s*\(/g, '$1$2*(');
+      ;
+    s = stripParens(s);
+    s = s.replace(/(^|[^a-zA-Z_])([a-zA-Z])\s*\(/g, '$1$2*(');
     return s;
+  }
+
+  // "(3)/(4)" (from the fraction builder) -> "3/4": drop brackets around a lone non-negative number or single letter,
+  // unless the bracket belongs to a function call or touches a digit/letter that would merge with it.
+  function stripParens(s) {
+    const re = /\((\s*)(\d+(?:\.\d+)?|[a-zA-Z])(\s*)\)/g;
+    let out = s, changed = true, guard = 0;
+    while (changed && guard++ < 50) {
+      changed = false; re.lastIndex = 0; let m;
+      while ((m = re.exec(out))) {
+        const before = out[m.index - 1] || '', after = out[m.index + m[0].length] || '';
+        if (/[a-zA-Z_0-9.]/.test(before) || /[a-zA-Z_0-9.(]/.test(after)) continue;
+        out = out.slice(0, m.index) + m[2] + out.slice(m.index + m[0].length); changed = true; break;
+      }
+    }
+    return out;
   }
 
   // split on a single top-level relation; returns {rel, parts:[...]} (parts may be >2 for chains of '=')
@@ -91,6 +109,11 @@
       return partTex(m[1].trim(), vars) + (m[2].trim() === 'deg' ? '' : '\\,') + unitTex(m[2]);
     }
     const handler = (node, options) => {
+      if (node.isOperatorNode && node.op === '/' && node.args.length === 2) {
+        const un = a => (a.isParenthesisNode ? a.content : a).toTex(options);
+        return '\\frac{' + un(node.args[0]) + '}{' + un(node.args[1]) + '}';
+      }
+      if (node.isSymbolNode && node.name === 'BOX') return '\\square ';
       if (node.isSymbolNode) { if (node.name === 'deg') return '{}^{\\circ}'; if (isUnit(node.name) && !GREEK[node.name]) return '{\\mathrm{' + node.name + '}}'; return '{' + symTex(node.name) + '}'; }
     };
     return M.parse(p).toTex({ parenthesis: 'keep', implicit: 'hide', handler }).replace(/(\d)~(?=[a-zA-Z\\({])(?!\{\\mathrm)/g, '$1').replace(/~/g, '\\,');
@@ -649,5 +672,5 @@
     return refs[i] ? [refs[i], whys[i - off] || ''] : null;
   }
 
-  return { check, normalize, tex, nextRef, refsOf, splitRelation, _internal: { solveSet, sameExpr, leftToRight, canon, refPos } };
+  return { check, stripParens, normalize, tex, nextRef, refsOf, splitRelation, _internal: { solveSet, sameExpr, leftToRight, canon, refPos } };
 });
